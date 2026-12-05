@@ -18,11 +18,20 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 
-copyFileSync(new URL('./entry.png', import.meta.url), join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png'));
+const entry = new URL('./entry.png', import.meta.url);
+const outFile = join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png');
+copyFileSync(entry, outFile);
+
+// Verify the copy byte-for-byte: a truncated or partial copy must fail loudly
+// instead of silently handing the gate a corrupt picture.
+if (!readFileSync(entry).equals(readFileSync(outFile))) {
+  console.error('main.ts: copied entry.png does not match the source byte-for-byte');
+  process.exit(1);
+}
 
 // The gate's limits (reference/gate.json). The gate refuses a picture past them, not this program, which copies it
 // either way; it names on stderr each limit entry.png is past, so a local run shows it before you submit.
